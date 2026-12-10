@@ -3,3 +3,8 @@ node_modules
 
 # Machine-local webhook signing secret; never commit.
 server/.env.webhook.local
+
+# Local environment files hold secrets; never commit.
+.env
+.env.*
+!.env.example
