@@ -7,6 +7,7 @@ import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/field';
+import { Rise } from '@/components/motion';
 import { LoadingState, Screen } from '@/components/screen';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
@@ -16,7 +17,7 @@ import { razorpayPage, type CheckoutMessage, type RazorpaySession } from '@/lib/
 import type { Order } from '@/lib/types';
 
 export default function PayScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [verifying, setVerifying] = useState(false);
@@ -26,8 +27,9 @@ export default function PayScreen() {
   const leave = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['order', id] });
     void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
-    router.replace(`/order/${id}`);
-  }, [id, queryClient]);
+    // A booking that was just placed keeps its confirmation once the payment goes through.
+    router.replace(placed === '1' ? `/order/${id}?placed=1` : `/order/${id}`);
+  }, [id, placed, queryClient]);
 
   // The server owns the payment session. Asking again returns the existing session; it never opens a second one.
   const session = useQuery({
@@ -50,7 +52,7 @@ export default function PayScreen() {
       payment &&
       razorpayPage({
         session: payment.session,
-        businessName: 'IndoDhobi',
+        businessName: payment.order.billingSnapshot?.businessName || 'IndoDhobi',
         description: `Order ${orderRef(payment.order)}`,
         prefill: { name: user?.name ?? '', email: user?.email ?? '', contact: payment.order.pickupAddress?.contactPhone || user?.phone || '' },
       }),
@@ -102,12 +104,12 @@ export default function PayScreen() {
   if (problem) {
     return (
       <Screen stack>
-        <Card title="Payment not started">
+        <Rise><Card title="Payment not started">
           <AppText variant="small">{problem}</AppText>
           <AppText variant="small">Your booking is saved. You have not been charged.</AppText>
           <Button label="Try again" onPress={retry} />
           <Button label="View order" variant="secondary" onPress={leave} />
-        </Card>
+        </Card></Rise>
       </Screen>
     );
   }

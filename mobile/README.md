@@ -15,6 +15,22 @@ The first run generates the native `ios/` and `android/` projects and compiles t
 minutes. Later runs are fast. These folders are generated from `app.json`; do not edit them by hand.
 After the first build, `npm start` is enough to reload JavaScript changes.
 
+## Run it on a real phone (Expo Go)
+
+Install **Expo Go** on the phone and put the phone on the same Wi-Fi as this computer. Then, from the
+project folder (`DhobiProject`), in two terminal tabs:
+
+```bash
+npm run mobile:test-backend   # disposable test API and media on this computer, reachable from the phone
+npm run mobile:phone          # prints a QR code; scan it with the iPhone Camera app
+```
+
+The test backend uses an in-memory database with sample data and Razorpay test keys, so nothing booked
+or paid from the phone is real. Its sample sign-in details are printed when it starts. To point the
+phone at the live API instead, run `npm run mobile:phone -- --live` (orders placed there are real).
+
+Phone sign-in by OTP and push notifications are not part of the Expo Go build; see "Not built yet".
+
 ## Configuration
 
 Copy `.env.example` to `.env.local` to point the app at another API. With no file, the app talks to the
@@ -70,6 +86,21 @@ npm run typecheck
 npm run lint
 npx expo-doctor
 ```
+
+## Motion and touch feedback
+
+Shared pieces live in `src/components/motion.tsx` (press springs, rise-in entrances, shimmer loaders,
+rolling numbers, the pulse and the confirmation tick) and `src/lib/haptics.ts`. Screens use those
+instead of defining their own animation, so the app moves the same way everywhere. Reanimated follows
+the phone's Reduce Motion setting.
+
+## Where the app differs from the website
+
+- Wording on Book and Checkout is written in the app. Home, the rate card, service areas, privacy,
+  terms, order stage names and assurance strips come from the admin-managed content.
+- The Home quick basket and the Home care picker are not in the app; the Book tab does that job.
+- A garment's service and finish are chosen in a sheet instead of inline chips.
+- The app has account deletion; the website does not.
 
 ## Not built yet
 

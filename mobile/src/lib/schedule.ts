@@ -24,3 +24,10 @@ export function deliveryAllowed(pickup: { date: string; slot: TimeSlot }, delive
   const gap = slotTime(delivery.date, delivery.slot.startHour) - slotTime(pickup.date, pickup.slot.endHour);
   return gap > 0 && gap >= hours * 3600000;
 }
+
+// The calendar date `days` after an India date.
+export function addDays(date: string, days: number) {
+  const [year, month, day] = date.split('-').map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + days));
+  return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
+}

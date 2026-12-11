@@ -23,7 +23,9 @@ for (const name of ['category', 'product', 'media', 'options', 'content', 'servi
   const module = await import(`../services/${name}Migration.js`);
   await module[`${name}Migration`]({ apply: true });
 }
-const server = app.listen(5101, '127.0.0.1');
+// --lan also serves this disposable environment to other devices on the same network (a phone running the mobile app).
+const listenHost = process.argv.includes('--lan') ? '0.0.0.0' : '127.0.0.1';
+const server = app.listen(5101, listenHost);
 await new Promise(resolve => server.once('listening', resolve));
 process.chdir(fileURLToPath(new URL('../../client', import.meta.url)));
 const { createServer } = await import('../../client/node_modules/vite/dist/node/index.js');
@@ -39,7 +41,7 @@ const viewportFixture = { name: 'isolated-acceptance-viewport', configureServer(
   });
 } };
 const phoneAuthFixture = fileURLToPath(new URL('../tests/fixtures/browserPhoneAuth.mjs', import.meta.url));
-const vite = await createServer({ resolve: { alias: { '../config/firebase': phoneAuthFixture } }, plugins: [viewportFixture], cacheDir: '/tmp/indodhobi-acceptance-vite', root: fileURLToPath(new URL('../../client', import.meta.url)), configFile: fileURLToPath(new URL('../../client/vite.config.js', import.meta.url)), server: { host: '127.0.0.1', port: 5174, strictPort: true } });
+const vite = await createServer({ resolve: { alias: { '../config/firebase': phoneAuthFixture } }, plugins: [viewportFixture], cacheDir: '/tmp/indodhobi-acceptance-vite', root: fileURLToPath(new URL('../../client', import.meta.url)), configFile: fileURLToPath(new URL('../../client/vite.config.js', import.meta.url)), server: { host: listenHost, port: 5174, strictPort: true } });
 await vite.listen();
 console.log('Disposable browser acceptance site ready at http://127.0.0.1:5174');
 console.log('Fixture SMS codes start at 123456 per phone and increase by one with each resend.');

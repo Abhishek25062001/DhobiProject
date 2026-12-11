@@ -21,6 +21,8 @@
     "test:acceptance": "npm run test:connectivity && npm run test:contracts && npm run test:cache && npm run test:admin-content",
     "brand:generate": "node scripts/generateBrandAssets.mjs",
     "mobile": "npm --prefix mobile start",
+    "mobile:phone": "npm --prefix mobile run phone",
+    "mobile:test-backend": "node server/scripts/browserAcceptance.mjs --isolated --razorpay-test --lan",
     "mobile:ios": "npm --prefix mobile run ios",
     "mobile:android": "npm --prefix mobile run android"
   },

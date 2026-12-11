@@ -32,6 +32,7 @@ export type PublicConfig = {
   detergentOptions: Option[];
   packagingOptions: Option[];
   companyPaymentConfig?: { allowCashOnDelivery?: boolean; allowCompanyQrOnDelivery?: boolean };
+  homeCareOptions?: { label?: string; icon?: string; description?: string; service?: string; ironing?: string }[];
   [key: string]: unknown;
 };
 
@@ -64,6 +65,7 @@ export type ServiceArea = {
   pincodeRange?: string;
   turnaround?: string;
   hours?: string;
+  coverage?: string[];
   pincodes: string[];
 };
 
@@ -80,7 +82,13 @@ export type User = {
   phone?: string;
   role: 'customer' | 'rider' | 'admin';
   addresses?: Address[];
+  profileImage?: { url?: string } | null;
+  isPhoneVerified?: boolean;
+  alternatePhones?: { _id: string; number: string; label?: string }[];
+  createdAt?: string;
 };
+
+export type ProfileStats = { totalOrders: number; activeOrders: number; totalSpent: number };
 
 export type Totals = {
   subtotal: number;
@@ -96,7 +104,7 @@ export type Totals = {
   gstPercentage?: number;
 };
 
-export type OrderItem = { garmentName?: string; serviceLabel?: string; ironingLabel?: string; quantity: number; unitPrice?: number; lineTotal?: number; customDescription?: string; isCustomItem?: boolean };
+export type OrderItem = { garmentName?: string; serviceLabel?: string; ironingLabel?: string; serviceType?: string; ironingType?: string; categoryName?: string; quantity: number; unitPrice?: number; lineTotal?: number; customDescription?: string; isCustomItem?: boolean };
 
 export type Order = {
   _id: string;
@@ -108,15 +116,31 @@ export type Order = {
   pricingBreakdown?: Partial<Totals>;
   pickupSchedule?: { date: string; timeSlot: string };
   deliverySchedule?: { date: string; timeSlot: string };
-  pickupAddress?: AddressFields;
+  pickupAddress?: Partial<AddressFields>;
   preferences?: { detergentTypeLabel?: string; packagingTypeLabel?: string; specialInstructions?: string };
-  payment?: { method?: string; status?: string; razorpayOrderId?: string | null; razorpayPaymentId?: string | null; paidAt?: string | null; refundRequired?: boolean };
+  payment?: { method?: string; status?: string; onlineSubMethod?: string; razorpayOrderId?: string | null; razorpayPaymentId?: string | null; paidAt?: string | null; refundRequired?: boolean };
   billingSnapshot?: { businessName?: string; gstin?: string; sacCode?: string; supportPhone?: string; supportEmail?: string; businessAddress?: string; gstPercentage?: number };
   customerSnapshot?: { name?: string; email?: string; phone?: string };
   verificationCodes?: { pickupOtp?: string | null; deliveryOtp?: string | null };
+  logistics?: {
+    assignedRider?: Rider | null;
+    pickupRider?: Rider | null;
+    deliveryRider?: Rider | null;
+    pickedUpAt?: string | null;
+    deliveredAt?: string | null;
+    bagTagId?: string;
+    inspectionNotes?: string;
+    inspectionPhotos?: (string | { url?: string; imageUrl?: string })[];
+  };
+  holdExpiresAt?: string | null;
+  statusHistory?: { status: string; timestamp: string; note?: string }[];
 };
 
-// `key` is the garment id for catalog items (one line per garment) and a unique id for each custom item.
-export type BasketLine = { key: string; garmentId: string; quantity: number; serviceType: string; ironingType: string; customDescription?: string };
+export type Rider = { _id?: string; name?: string; phone?: string };
 
-export type AppNotification = { _id: string; title: string; message: string; type: string; orderId?: string | null; isRead: boolean; createdAt: string };
+// `key` is the garment id for catalog items (one line per garment) and a unique id for each custom item.
+export type BasketLine = { key: string; garmentId: string; quantity: number; serviceType: string; ironingType: string; customDescription?: string; unitPrice?: number };
+
+export type AppNotification = { _id: string; title: string; message: string; type: string; orderId?: string | null; orderNumber?: string | null; link?: string | null; isRead: boolean; createdAt: string };
+
+export type Coupon = { code: string; description?: string; discountType: 'PERCENTAGE' | 'FLAT' | string; discountValue: number; minOrderSubtotal: number; maxDiscountAmount?: number | null; expiresAt: string; isActive?: boolean };

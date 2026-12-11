@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card, Field } from '@/components/field';
+import { Reveal, Rise } from '@/components/motion';
 import { Screen } from '@/components/screen';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
@@ -20,7 +21,7 @@ export default function RegisterScreen() {
   const submit = async () => {
     const digits = phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
     if (!name.trim() || !email.trim() || !password) return setError('Please fill in every field.');
-    if (!/^[6-9]\d{9}$/.test(digits)) return setError('Enter a valid ten-digit mobile number.');
+    if (!/^\d{10}$/.test(digits)) return setError('Enter a valid ten-digit mobile number.');
     if (password.length < 6) return setError('Choose a password with at least 6 characters.');
     setSubmitting(true);
     setError(null);
@@ -36,14 +37,14 @@ export default function RegisterScreen() {
 
   return (
     <Screen stack>
-      <Card>
+      <Rise><Card>
         <Field label="Full name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />
         <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} spellCheck={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
         <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" />
-        {!!error && <AppText variant="small" color={Colors.danger} accessibilityLiveRegion="polite">{error}</AppText>}
+        {!!error && <Reveal><AppText variant="small" color={Colors.danger} accessibilityLiveRegion="polite">{error}</AppText></Reveal>}
         <Button label="Create account" loading={submitting} onPress={submit} />
-      </Card>
+      </Card></Rise>
     </Screen>
   );
 }

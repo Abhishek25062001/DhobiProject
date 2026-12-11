@@ -1,3 +1,4 @@
+import { invoiceIdentity, orderFinishLabel, orderServiceLabel } from '@/lib/shared';
 import type { Order } from '@/lib/types';
 
 const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
@@ -7,23 +8,27 @@ const day = (value: string | null | undefined) => (value ? new Date(value).toLoc
 // The invoice is built only from values saved on the order when it was placed (rates, tax, business
 // and customer identity), so a later price or settings change never alters an old invoice.
 export function invoiceHtml(order: Order) {
-  const billing = order.billingSnapshot ?? {};
+  // Missing legacy identity stays "not recorded"; it is never filled in from today's settings.
+  const billing: { businessName: string; gstin: string; sacCode: string; supportPhone: string; supportEmail: string; businessAddress: string; gstPercentage: number | null } = invoiceIdentity(order);
   const customer = order.customerSnapshot ?? {};
   const totals = order.pricingBreakdown ?? {};
   const address = order.pickupAddress;
-  const rate = totals.gstPercentage ?? billing.gstPercentage;
+  const rate = billing.gstPercentage;
   const half = typeof rate === 'number' ? rate / 2 : null;
   const tax = totals.taxAmount ?? 0;
   // The two halves always add up to the tax charged, even when it is an odd number of paise.
-  const cgst = Math.round(tax * 50) / 100;
-  const sgst = Math.round((tax - cgst) * 100) / 100;
+  const taxPaise = Math.round(tax * 100);
+  const cgst = Math.floor(taxPaise / 2) / 100;
+  const sgst = (taxPaise - Math.floor(taxPaise / 2)) / 100;
+  const payment = order.payment ?? {};
+  const paymentLabel = payment.status === 'PAID' ? 'Paid and settled' : payment.status === 'REFUNDED' ? 'Refunded' : payment.method === 'COD' ? 'Pay on delivery · due at delivery' : 'Online payment · pending';
   const row = (label: string, value: string, strong = false) =>
     `<tr${strong ? ' class="total"' : ''}><td>${escape(label)}</td><td class="num">${escape(value)}</td></tr>`;
   const items = order.items
     .map(
       (item, index) => `<tr>
         <td>${index + 1}</td>
-        <td>${escape(item.customDescription || item.garmentName || 'Garment')}<div class="muted">${escape([item.serviceLabel, item.ironingLabel].filter(Boolean).join(' · '))}</div></td>
+        <td>${escape(item.customDescription || item.garmentName || 'Garment')}<div class="muted">${escape([item.categoryName, orderServiceLabel(item), orderFinishLabel(item)].filter(Boolean).join(' · '))}</div></td>
         <td class="num">${item.quantity}</td>
         <td class="num">${money(item.unitPrice)}</td>
         <td class="num">${money(item.lineTotal)}</td>
@@ -44,16 +49,16 @@ export function invoiceHtml(order: Order) {
   .foot { margin-top: 28px; color: #64748b; font-size: 10px; }
 </style></head><body>
   <div class="head">
-    <div><h1>${escape(billing.businessName || 'IndoDhobi')}</h1>
+    <div><h1>${escape(billing.businessName)}</h1>
       <div class="muted">${escape(billing.businessAddress)}</div>
-      <div class="muted">GSTIN: ${escape(billing.gstin || 'not recorded')} · SAC: ${escape(billing.sacCode || 'not recorded')} (Laundry &amp; Cleaning Services)</div></div>
-    <div class="right"><h2>TAX INVOICE</h2><div><strong>${escape(order.orderNumber ?? order._id)}</strong></div><div class="muted">${escape(day(order.createdAt))}</div></div>
+      <div class="muted">GSTIN: ${escape(billing.gstin)} · SAC: ${escape(billing.sacCode)} (Laundry &amp; Cleaning Services)</div></div>
+    <div class="right"><h2>TAX INVOICE</h2><div><strong>INV-${escape(order.orderNumber ?? order._id)}</strong></div><div class="muted">Order ${escape(order.orderNumber ?? order._id)}</div><div class="muted">${escape(day(order.createdAt))}</div>${order.logistics?.bagTagId ? `<div class="muted">Bag tag: ${escape(order.logistics.bagTagId)}</div>` : ''}</div>
   </div>
   <div class="cols">
     <div><h2>BILLED TO</h2><div><strong>${escape(customer.name || 'Customer')}</strong></div>
       <div class="muted">${escape(customer.phone || address?.contactPhone)}${customer.email ? ` · ${escape(customer.email)}` : ''}</div>
       ${address ? `<div class="muted">${escape(`${address.flatAndBuilding}, ${address.streetAndLandmark}, ${address.city} ${address.pincode}`)}</div>` : ''}</div>
-    <div class="right"><h2>PAYMENT</h2><div>${escape(order.payment?.method === 'ONLINE' ? 'Online' : 'Pay on delivery')} · ${escape((order.payment?.status ?? 'PENDING').toLowerCase())}</div>
+    <div class="right"><h2>PAYMENT</h2><div>${escape(paymentLabel)}</div>
       ${order.payment?.razorpayPaymentId ? `<div class="muted">Ref: ${escape(order.payment.razorpayPaymentId)}</div>` : ''}
       ${order.payment?.paidAt ? `<div class="muted">Paid ${escape(day(order.payment.paidAt))}</div>` : ''}</div>
   </div>
@@ -68,6 +73,6 @@ export function invoiceHtml(order: Order) {
     ${row(`SGST${half !== null ? ` @ ${half}%` : ' (rate not recorded)'}`, money(sgst))}
     ${row('Total', money(totals.grandTotal), true)}
   </table>
-  <div class="foot">This is a computer-generated invoice.${billing.supportPhone || billing.supportEmail ? ` Support: ${escape([billing.supportPhone, billing.supportEmail].filter(Boolean).join(' · '))}` : ''}</div>
+  <div class="foot">This is a computer-generated invoice. Support: ${escape([billing.supportPhone, billing.supportEmail].filter(Boolean).join(' · '))}</div>
 </body></html>`;
 }

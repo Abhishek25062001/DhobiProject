@@ -14,6 +14,7 @@ type BasketState = {
   lines: BasketLine[];
   setLine: (line: BasketLine) => void;
   removeLine: (key: string) => void;
+  replaceLines: (lines: BasketLine[]) => void;
   clear: () => void;
 };
 
@@ -30,6 +31,8 @@ const cleanLine = (line: any): BasketLine | null => {
     serviceType: line.serviceType,
     ironingType: typeof line.ironingType === 'string' && line.ironingType ? line.ironingType : 'NONE',
     ...(description ? { customDescription: description } : {}),
+    // The price the customer last saw for this line, so a later rate change can be pointed out before booking.
+    ...(typeof line.unitPrice === 'number' && Number.isFinite(line.unitPrice) ? { unitPrice: line.unitPrice } : {}),
   };
 };
 const cleanLines = (lines: unknown): BasketLine[] => (Array.isArray(lines) ? lines.map(cleanLine).filter((line): line is BasketLine => !!line) : []);
@@ -41,6 +44,7 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<BasketLine[]>([]);
   const [ready, setReady] = useState(false);
   const pulledFor = useRef<string | null>(null);
+  const [pulls, setPulls] = useState(0);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
@@ -78,6 +82,8 @@ export function BasketProvider({ children }: { children: ReactNode }) {
       .catch(() => {})
       .finally(() => {
         pulledFor.current = 'done';
+        // Also starts the first upload, so a bag built before signing in reaches the server straight away.
+        setPulls(count => count + 1);
       });
   }, [ready, status]);
 
@@ -97,7 +103,7 @@ export function BasketProvider({ children }: { children: ReactNode }) {
         } }).catch(() => {});
     }, 1200);
     return () => clearTimeout(timer);
-  }, [lines, status]);
+  }, [lines, status, pulls]);
 
   const setLine = useCallback((input: BasketLine) => {
     setLines(current => {
@@ -107,9 +113,10 @@ export function BasketProvider({ children }: { children: ReactNode }) {
     });
   }, []);
   const removeLine = useCallback((key: string) => setLines(current => current.filter(item => item.key !== key)), []);
+  const replaceLines = useCallback((next: BasketLine[]) => setLines(cleanLines(next)), []);
   const clear = useCallback(() => setLines([]), []);
 
-  const value = useMemo(() => ({ ready, lines, setLine, removeLine, clear }), [ready, lines, setLine, removeLine, clear]);
+  const value = useMemo(() => ({ ready, lines, setLine, removeLine, replaceLines, clear }), [ready, lines, setLine, removeLine, replaceLines, clear]);
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>;
 }
 
@@ -119,10 +126,12 @@ export function useBasket() {
   return value;
 }
 
-export type PricedLine = BasketLine & { garment: Garment; available: boolean; unitPrice: number; lineTotal: number };
+// `previousUnitPrice` is set when the rate changed since the customer last saw this line.
+export type PricedLine = BasketLine & { garment: Garment; available: boolean; unitPrice: number; lineTotal: number; previousUnitPrice?: number };
 
 // Basket lines priced against the current catalog with the shared pricing rules.
-// Garments that were removed from the catalog are dropped; unavailable selections are flagged.
+// Selections that are no longer offered, and garments removed from the catalog, are kept and flagged
+// so the customer removes them knowingly instead of finding them gone.
 export function usePricedBasket() {
   const { lines } = useBasket();
   const garments = useGarments();
@@ -130,19 +139,22 @@ export function usePricedBasket() {
   return useMemo(() => {
     if (!garments.data || !config.data) return { ready: false, lines: [] as PricedLine[], subtotal: 0, pieces: 0 };
     const byId = new Map(garments.data.map(garment => [garment._id, garment]));
-    const priced: PricedLine[] = [];
-    for (const line of lines) {
+    const priced: PricedLine[] = lines.map(line => {
       const garment = byId.get(line.garmentId);
-      if (!garment) continue;
+      if (!garment) {
+        const gone = { _id: line.garmentId, name: 'Item no longer offered', categoryId: '', allowedServices: [], allowedIroningTiers: [], pricing: {}, isActive: false } as Garment;
+        return { ...line, garment: gone, available: false, unitPrice: 0, lineTotal: 0 };
+      }
       const available = selectionAvailable(garment, config.data, line.serviceType, line.ironingType);
-      const unitPrice = available ? calculateItemUnitPrice(garment, line.serviceType, line.ironingType) : 0;
-      priced.push({ ...line, garment, available, unitPrice, lineTotal: Math.round(unitPrice * 100) * line.quantity / 100 });
-    }
+      const unitPrice: number = available ? calculateItemUnitPrice(garment, line.serviceType, line.ironingType) : 0;
+      const changed = available && typeof line.unitPrice === 'number' && line.unitPrice !== unitPrice;
+      return { ...line, garment, available, unitPrice, lineTotal: Math.round(unitPrice * 100) * line.quantity / 100, ...(changed ? { previousUnitPrice: line.unitPrice } : {}) };
+    });
     return {
       ready: true,
       lines: priced,
       subtotal: priced.reduce((sum, line) => sum + Math.round(line.lineTotal * 100), 0) / 100,
-      pieces: priced.reduce((sum, line) => sum + line.quantity, 0),
+      pieces: priced.reduce((sum, line) => sum + (line.available ? line.quantity : 0), 0),
     };
   }, [lines, garments.data, config.data]);
 }

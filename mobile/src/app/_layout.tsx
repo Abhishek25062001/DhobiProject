@@ -10,6 +10,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors, Fonts } from '@/constants/theme';
 import { AuthProvider } from '@/context/auth';
@@ -48,6 +49,7 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <ThemeProvider value={theme}>
@@ -67,7 +69,11 @@ export default function RootLayout() {
               <Stack.Screen name="order/[id]" options={{ title: 'Order' }} />
               <Stack.Screen name="pay/[id]" options={{ title: 'Secure payment', gestureEnabled: false }} />
               <Stack.Screen name="addresses" options={{ title: 'Saved addresses' }} />
+              <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
               <Stack.Screen name="register" options={{ title: 'Create account' }} />
+              <Stack.Screen name="pricing" options={{ title: 'Rate card' }} />
+              <Stack.Screen name="areas" options={{ title: 'Service areas' }} />
+              <Stack.Screen name="legal/[page]" options={{ title: '' }} />
               <Stack.Screen name="profile" options={{ title: 'Profile' }} />
               <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
             </Stack>
@@ -75,5 +81,6 @@ export default function RootLayout() {
         </ThemeProvider>
       </AuthProvider>
     </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
