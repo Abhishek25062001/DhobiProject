@@ -1,0 +1,75 @@
+# IndoDhobi mobile app
+
+React Native (Expo) app for iOS and Android. It uses the same API as the website and imports the
+business rules in `../shared` (pricing, order stages), so prices and statuses match the website and server.
+
+## Run it
+
+```bash
+npm install
+npm run ios       # builds and opens the iOS simulator (needs Xcode)
+npm run android   # builds and opens an Android emulator (needs Android Studio)
+```
+
+The first run generates the native `ios/` and `android/` projects and compiles them, which takes several
+minutes. Later runs are fast. These folders are generated from `app.json`; do not edit them by hand.
+After the first build, `npm start` is enough to reload JavaScript changes.
+
+## Configuration
+
+Copy `.env.example` to `.env.local` to point the app at another API. With no file, the app talks to the
+**live** API, so a sign-in or booking made from a development build is real.
+
+## Testing bookings safely
+
+Bookings from the app are real orders on whichever API it points at. To test without touching live data,
+start the project's disposable API (in-memory database, seeded catalog, a test customer) from the repo root:
+
+```bash
+node server/scripts/browserAcceptance.mjs --isolated
+```
+
+Then start the app against it:
+
+```bash
+EXPO_PUBLIC_API_URL=http://127.0.0.1:5101/api EXPO_PUBLIC_MEDIA_URL=http://127.0.0.1:5174 npx expo start
+```
+
+The script prints the test customer's sign-in. Everything is discarded when it stops.
+
+To test online payment, add `--razorpay-test` to the first command. It only accepts Razorpay **test** keys
+from `server/.env`. In Razorpay's form choose Netbanking, any bank, then "Success" on the demo bank page.
+Use a realistic mobile number; Razorpay rejects obvious fakes such as 9876543210.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `src/app/(tabs)/` | Tab screens: `index` (Home), `book`, `orders`, `account`. |
+| `src/app/checkout.tsx` | Basket review, care preferences, address, slots, coupon, bill, place order. |
+| `src/app/order/[id].tsx` | Order tracking, pickup/delivery code, bill, pay now, cancel. |
+| `src/app/pay/[id].tsx`, `src/lib/razorpay-page.ts` | Razorpay Standard Checkout in redirect mode inside a web view. Razorpay returns to the API's `/orders/payment-return` page, which hands the result to the app; the API then verifies the signature. |
+| `src/app/addresses.tsx`, `src/app/register.tsx` | Saved addresses and account creation. |
+| `src/components/` | Shared UI: text, buttons, chips, stepper, fields, address form, logo, managed images, tab bar. |
+| `src/constants/theme.ts` | Colours, fonts, spacing mirrored from the website. |
+| `src/context/auth.tsx` | Sign-in state. |
+| `src/context/basket.tsx` | Basket, saved on the device and synced with the customer's saved bag on the server. |
+| `src/hooks/queries.ts` | Data hooks for config, catalog, content, areas, slots, coverage and orders. |
+| `src/lib/api.ts` | API client. Sends the session as a Bearer token; retries reads only. |
+| `src/lib/session.ts` | Session token storage in the device keychain / keystore. |
+| `src/lib/schedule.ts` | Pickup and delivery date rules (India time, minimum turnaround). |
+| `src/lib/shared.ts` | Re-exports of the logic in `../shared`. |
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+npx expo-doctor
+```
+
+## Not built yet
+
+Mobile OTP sign-in (needs the Firebase iOS/Android config files), push
+notifications, custom garments with a description, invoices, profile editing, notifications inbox,
+and the rider screens.

@@ -30,6 +30,7 @@ import {
   handleRazorpayWebhook
 } from '../controllers/orderController.js';
 import { protect, authorize } from '../middleware/authMiddleware.js';
+import { paymentReturn } from '../services/paymentReturn.js';
 
 const router = express.Router();
 router.use((req, res, next) => {
@@ -65,6 +66,8 @@ router.post('/', protect, createOrder);
 router.get('/my-orders', protect, getMyOrders);
 router.get('/my-active', protect, getMyActiveOrders);
 router.post('/webhook/razorpay', handleRazorpayWebhook);
+// Landing page for redirect-mode Razorpay checkout in the mobile app. Stateless; see paymentReturn.js.
+router.route('/payment-return').get(paymentReturn).post(paymentReturn);
 router.get('/all', protect, authorize('admin', 'rider'), getAllOrders);
 router.get('/riders', protect, authorize('admin'), getRiders);
 router.get('/rider-tasks', protect, authorize('rider', 'admin'), getRiderTasks);
