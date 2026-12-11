@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { LoadingState, Screen } from '@/components/screen';
 import { Colors, Fonts, Radius, Shadow, Spacing } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
-import { usePublicConfig } from '@/hooks/queries';
+import { useNotifications, usePublicConfig } from '@/hooks/queries';
 
 function SignInForm() {
   const { signInWithPassword } = useAuth();
@@ -73,6 +73,8 @@ function SignInForm() {
 export default function AccountScreen() {
   const { status, user, signOut } = useAuth();
   const config = usePublicConfig();
+  const notifications = useNotifications();
+  const unread = notifications.data?.unread ?? 0;
 
   return (
     <Screen>
@@ -90,6 +92,8 @@ export default function AccountScreen() {
           <AppText variant="heading">{user?.name || 'IndoDhobi customer'}</AppText>
           {!!user?.phone && <AppText variant="small">{user.phone}</AppText>}
           {!!user?.email && <AppText variant="small">{user.email}</AppText>}
+          <Button label={unread > 0 ? `Notifications (${unread} new)` : 'Notifications'} variant="secondary" onPress={() => router.push('/notifications')} />
+          <Button label="Edit profile" variant="secondary" onPress={() => router.push('/profile')} />
           <Button label={`Saved addresses (${user?.addresses?.length ?? 0})`} variant="secondary" onPress={() => router.push('/addresses')} />
           <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
         </View>

@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import * as Print from 'expo-print';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import { Colors, Spacing } from '@/constants/theme';
 import { useOrder } from '@/hooks/queries';
 import { api } from '@/lib/api';
 import { orderRef, rupees } from '@/lib/content';
+import { invoiceHtml } from '@/lib/invoice';
 import { dateLabel } from '@/lib/schedule';
 import { orderStage, orderStatusLabel, TRACKING_STAGES } from '@/lib/shared';
 
@@ -134,7 +136,7 @@ export default function OrderScreen() {
         {data.items.map((item, index) => (
           <View key={index} style={{ flexDirection: 'row', gap: Spacing.md }}>
             <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong">{item.quantity} × {item.garmentName ?? 'Garment'}</AppText>
+              <AppText variant="bodyStrong">{item.quantity} × {item.customDescription || item.garmentName || 'Garment'}</AppText>
               <AppText variant="small">{[item.serviceLabel, item.ironingLabel].filter(Boolean).join(' · ')}</AppText>
             </View>
             {item.lineTotal !== undefined && <AppText variant="bodyStrong">{rupees(item.lineTotal)}</AppText>}
@@ -155,6 +157,11 @@ export default function OrderScreen() {
         </AppText>
       </Card>
 
+      <Button
+        label="View or print invoice"
+        variant="secondary"
+        onPress={() => void Print.printAsync({ html: invoiceHtml(data) }).catch(() => {})}
+      />
       {beforePickup && <Button label="Cancel order" variant="secondary" loading={cancelling} onPress={cancel} />}
     </Screen>
   );

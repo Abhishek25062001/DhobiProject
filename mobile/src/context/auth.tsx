@@ -28,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
     queryClient.removeQueries({ queryKey: ['my-orders'] });
     queryClient.removeQueries({ queryKey: ['order'] });
+    queryClient.removeQueries({ queryKey: ['notifications'] });
   }, [queryClient]);
 
   useEffect(() => {

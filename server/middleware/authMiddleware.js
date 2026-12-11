@@ -27,7 +27,8 @@ export const protect = async (req, res, next) => {
 
     req.user = await User.findById(decoded.id).select('-password');
 
-    if (!req.user) {
+    // A deleted account's remaining sessions (other devices) stop working at once.
+    if (!req.user || req.user.deletedAt) {
       return res.status(401).json({
         success: false,
         message: 'The user belonging to this token no longer exists.'

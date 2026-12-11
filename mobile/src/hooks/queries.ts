@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/context/auth';
 import { api } from '@/lib/api';
-import type { Category, ContentPage, Garment, Order, PublicConfig, ServiceArea, SlotAvailability, TimeSlot } from '@/lib/types';
+import type { AppNotification, Category, ContentPage, Garment, Order, PublicConfig, ServiceArea, SlotAvailability, TimeSlot } from '@/lib/types';
 
 type PublicData = { config: PublicConfig; slots: TimeSlot[] };
 
@@ -69,3 +69,16 @@ export const useOrder = (id: string) =>
     refetchInterval: 30_000,
     queryFn: async () => (await api<{ order: Order }>(`/orders/${id}`)).order,
   });
+
+export const useNotifications = () => {
+  const { status } = useAuth();
+  return useQuery({
+    queryKey: ['notifications'],
+    enabled: status === 'signedIn',
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const result = await api<{ data: AppNotification[]; unreadCount: number }>('/notifications');
+      return { items: result.data, unread: result.unreadCount };
+    },
+  });
+};

@@ -13,14 +13,26 @@ type BasketState = {
   ready: boolean;
   lines: BasketLine[];
   setLine: (line: BasketLine) => void;
-  removeLine: (garmentId: string) => void;
+  removeLine: (key: string) => void;
   clear: () => void;
 };
 
 const BasketContext = createContext<BasketState | null>(null);
 
-const validLine = (line: any): line is BasketLine =>
-  typeof line?.garmentId === 'string' && Number.isInteger(line.quantity) && line.quantity > 0 && typeof line.serviceType === 'string';
+// Keeps only the stored fields, so nothing else (such as a full garment record) is saved or synced.
+const cleanLine = (line: any): BasketLine | null => {
+  if (typeof line?.garmentId !== 'string' || !Number.isInteger(line.quantity) || line.quantity <= 0 || typeof line.serviceType !== 'string') return null;
+  const description = typeof line.customDescription === 'string' ? line.customDescription.trim().slice(0, 200) : '';
+  return {
+    key: typeof line.key === 'string' && line.key ? line.key : line.garmentId,
+    garmentId: line.garmentId,
+    quantity: Math.min(999, line.quantity),
+    serviceType: line.serviceType,
+    ironingType: typeof line.ironingType === 'string' && line.ironingType ? line.ironingType : 'NONE',
+    ...(description ? { customDescription: description } : {}),
+  };
+};
+const cleanLines = (lines: unknown): BasketLine[] => (Array.isArray(lines) ? lines.map(cleanLine).filter((line): line is BasketLine => !!line) : []);
 
 // One line per garment, like the website's bag. Kept on the device, and mirrored to the
 // customer's saved bag on the server (PUT /bag) so it follows them between phone and website.
@@ -33,8 +45,7 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then(raw => {
-        const saved = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(saved)) setLines(saved.filter(validLine));
+        setLines(cleanLines(raw ? JSON.parse(raw) : []));
       })
       .catch(() => {})
       .finally(() => setReady(true));
@@ -54,10 +65,14 @@ export function BasketProvider({ children }: { children: ReactNode }) {
     pulledFor.current = 'pending';
     api<{ bag: { items?: any[] } }>('/bag')
       .then(({ bag }) => {
-        const saved = (bag?.items ?? [])
-          .filter(item => !item.isCustomItem)
-          .map(item => ({ garmentId: String(item.garmentId), quantity: item.quantity, serviceType: item.serviceType, ironingType: item.ironingType || 'NONE' }))
-          .filter(validLine);
+        const saved = cleanLines(
+          (bag?.items ?? []).map(item => ({
+            ...item,
+            garmentId: String(item.garmentId),
+            key: item.isCustomItem ? item.cartItemId || `custom_${item.garmentId}_${item.customDescription}` : String(item.garmentId),
+            customDescription: item.isCustomItem ? item.customDescription : '',
+          })),
+        );
         setLines(current => (current.length === 0 ? saved : current));
       })
       .catch(() => {})
@@ -69,22 +84,29 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status !== 'signedIn' || pulledFor.current !== 'done') return;
     const timer = setTimeout(() => {
-      void api('/bag', { method: 'PUT', body: { items: lines.map(line => ({ ...line, cartItemId: line.garmentId, isCustomItem: false, customDescription: '' })) } }).catch(() => {});
+      void api('/bag', { method: 'PUT', body: {
+          items: lines.map(line => ({
+            cartItemId: line.key,
+            garmentId: line.garmentId,
+            quantity: line.quantity,
+            serviceType: line.serviceType,
+            ironingType: line.ironingType,
+            isCustomItem: line.key !== line.garmentId,
+            customDescription: line.customDescription ?? '',
+          })),
+        } }).catch(() => {});
     }, 1200);
     return () => clearTimeout(timer);
   }, [lines, status]);
 
-  const setLine = useCallback((line: BasketLine) => {
+  const setLine = useCallback((input: BasketLine) => {
     setLines(current => {
-      const rest = current.filter(item => item.garmentId !== line.garmentId);
-      if (line.quantity <= 0) return rest;
-      const index = current.findIndex(item => item.garmentId === line.garmentId);
-      const next = { ...line, quantity: Math.min(999, line.quantity) };
-      if (index === -1) return [...current, next];
-      return current.map(item => (item.garmentId === line.garmentId ? next : item));
+      const next = cleanLine(input);
+      if (!next) return current.filter(item => item.key !== input.key);
+      return current.some(item => item.key === next.key) ? current.map(item => (item.key === next.key ? next : item)) : [...current, next];
     });
   }, []);
-  const removeLine = useCallback((garmentId: string) => setLines(current => current.filter(item => item.garmentId !== garmentId)), []);
+  const removeLine = useCallback((key: string) => setLines(current => current.filter(item => item.key !== key)), []);
   const clear = useCallback(() => setLines([]), []);
 
   const value = useMemo(() => ({ ready, lines, setLine, removeLine, clear }), [ready, lines, setLine, removeLine, clear]);

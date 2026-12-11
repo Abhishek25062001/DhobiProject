@@ -6,13 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/app-text';
 import { Chips } from '@/components/chips';
 import { ManagedImage } from '@/components/managed-image';
+import { Button } from '@/components/button';
+import { Card, Field } from '@/components/field';
 import { ErrorState, LoadingState, Screen } from '@/components/screen';
 import { Stepper } from '@/components/stepper';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { useBasket, usePricedBasket } from '@/context/basket';
 import { useCategories, useGarments, usePublicConfig } from '@/hooks/queries';
 import { rupees, visibleSorted } from '@/lib/content';
-import { availableFinishes, availableServices, calculateItemUnitPrice, preferredFinish } from '@/lib/shared';
+import { availableFinishes, availableServices, calculateItemUnitPrice, preferredFinish, selectionAvailable } from '@/lib/shared';
 
 const NEEDS_FINISH = ['WASH_AND_IRON', 'IRON_ONLY'];
 
@@ -26,6 +28,7 @@ export default function BookScreen() {
   const [category, setCategory] = useState('all');
   const [service, setService] = useState<string | null>(null);
   const [finish, setFinish] = useState<string | null>(null);
+  const [customText, setCustomText] = useState('');
   const queries = [config, garments, categories];
   const refetchAll = () => queries.forEach(query => void query.refetch());
 
@@ -49,7 +52,29 @@ export default function BookScreen() {
       .sort((a, b) => (a.garment.sortOrder ?? 0) - (b.garment.sortOrder ?? 0) || a.garment.name.localeCompare(b.garment.name));
   }, [garments.data, config.data, activeService, finish, category]);
 
-  const inBasket = (garmentId: string) => basket.lines.find(line => line.garmentId === garmentId);
+  const inBasket = (garmentId: string) => basket.lines.find(line => line.key === garmentId);
+
+  // "Something not listed": the admin-managed custom garment, priced like any other but described by the customer.
+  const custom = useMemo(() => {
+    const template = garments.data?.find(garment => garment.isCustom && garment.isActive !== false);
+    if (!template || !config.data || !activeService) return null;
+    const templateFinish: string = preferredFinish(template, config.data, activeService, finish ?? undefined);
+    if (!selectionAvailable(template, config.data, activeService, templateFinish)) return null;
+    return { template, finish: templateFinish, price: calculateItemUnitPrice(template, activeService, templateFinish) as number };
+  }, [garments.data, config.data, activeService, finish]);
+  const customCount = basket.lines.filter(line => line.key !== line.garmentId).length;
+  const addCustom = () => {
+    if (!custom || !customText.trim()) return;
+    basket.setLine({
+      key: `custom_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+      garmentId: custom.template._id,
+      quantity: 1,
+      serviceType: activeService!,
+      ironingType: custom.finish,
+      customDescription: customText.trim(),
+    });
+    setCustomText('');
+  };
   const pending = queries.some(query => query.isPending);
   const failed = queries.find(query => query.error)?.error;
 
@@ -116,13 +141,24 @@ export default function BookScreen() {
                     <Stepper
                       label={garment.shortName || garment.name}
                       quantity={line?.quantity ?? 0}
-                      onChange={quantity => basket.setLine({ garmentId: garment._id, quantity, serviceType: activeService!, ironingType: garmentFinish })}
+                      onChange={quantity => basket.setLine({ key: garment._id, garmentId: garment._id, quantity, serviceType: activeService!, ironingType: garmentFinish })}
                     />
                   </View>
                 );
               })
             )}
           </View>
+
+          {custom && (
+            <Card title="Something not listed?">
+              <AppText variant="small">
+                Describe the item and we will handle it as a special item at {rupees(custom.price)} with the service selected above.
+                {customCount > 0 ? ` ${customCount} special ${customCount === 1 ? 'item is' : 'items are'} in your basket.` : ''}
+              </AppText>
+              <Field label="Describe the item" value={customText} onChangeText={setCustomText} maxLength={200} placeholder="For example: embroidered table runner" />
+              <Button label="Add special item" variant="secondary" disabled={!customText.trim()} onPress={addCustom} />
+            </Card>
+          )}
         </>
       )}
     </Screen>

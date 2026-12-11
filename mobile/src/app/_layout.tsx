@@ -68,6 +68,8 @@ export default function RootLayout() {
               <Stack.Screen name="pay/[id]" options={{ title: 'Secure payment', gestureEnabled: false }} />
               <Stack.Screen name="addresses" options={{ title: 'Saved addresses' }} />
               <Stack.Screen name="register" options={{ title: 'Create account' }} />
+              <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+              <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
             </Stack>
           </BasketProvider>
         </ThemeProvider>

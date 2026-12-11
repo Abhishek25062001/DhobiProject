@@ -141,7 +141,7 @@ export default function CheckoutScreen() {
     setError(null);
     const addressFields = pickupAddress;
     const payload = {
-      items: priced.lines.map(line => ({ garmentId: line.garmentId, quantity: line.quantity, serviceType: line.serviceType, ironingType: line.ironingType, customDescription: '', isCustomItem: false })),
+      items: priced.lines.map(line => ({ garmentId: line.garmentId, quantity: line.quantity, serviceType: line.serviceType, ironingType: line.ironingType, customDescription: line.customDescription ?? '', isCustomItem: !!line.garment.isCustom })),
       preferences: { detergentType: detergentCode, packagingType: packagingCode, specialInstructions: instructions.trim() },
       isExpress,
       couponCode: discount ? coupon!.code : null,
@@ -243,12 +243,12 @@ export default function CheckoutScreen() {
     <Screen stack>
       <Card title="Your basket">
         {priced.lines.map(line => (
-          <View key={line.garmentId} style={styles.line}>
+          <View key={line.key} style={styles.line}>
             <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong">{line.garment.name}</AppText>
+              <AppText variant="bodyStrong">{line.customDescription || line.garment.name}</AppText>
               <AppText variant="small" color={line.available ? undefined : Colors.danger}>
                 {line.available
-                  ? `${serviceLabel(line.serviceType)} · ${rupees(line.unitPrice)} each`
+                  ? `${line.customDescription ? 'Special item · ' : ''}${serviceLabel(line.serviceType)} · ${rupees(line.unitPrice)} each`
                   : 'No longer available with this service'}
               </AppText>
             </View>

@@ -96,7 +96,7 @@ export type Totals = {
   gstPercentage?: number;
 };
 
-export type OrderItem = { garmentName?: string; serviceLabel?: string; ironingLabel?: string; quantity: number; unitPrice?: number; lineTotal?: number };
+export type OrderItem = { garmentName?: string; serviceLabel?: string; ironingLabel?: string; quantity: number; unitPrice?: number; lineTotal?: number; customDescription?: string; isCustomItem?: boolean };
 
 export type Order = {
   _id: string;
@@ -110,8 +110,13 @@ export type Order = {
   deliverySchedule?: { date: string; timeSlot: string };
   pickupAddress?: AddressFields;
   preferences?: { detergentTypeLabel?: string; packagingTypeLabel?: string; specialInstructions?: string };
-  payment?: { method?: string; status?: string; razorpayOrderId?: string | null; refundRequired?: boolean };
+  payment?: { method?: string; status?: string; razorpayOrderId?: string | null; razorpayPaymentId?: string | null; paidAt?: string | null; refundRequired?: boolean };
+  billingSnapshot?: { businessName?: string; gstin?: string; sacCode?: string; supportPhone?: string; supportEmail?: string; businessAddress?: string; gstPercentage?: number };
+  customerSnapshot?: { name?: string; email?: string; phone?: string };
   verificationCodes?: { pickupOtp?: string | null; deliveryOtp?: string | null };
 };
 
-export type BasketLine = { garmentId: string; quantity: number; serviceType: string; ironingType: string };
+// `key` is the garment id for catalog items (one line per garment) and a unique id for each custom item.
+export type BasketLine = { key: string; garmentId: string; quantity: number; serviceType: string; ironingType: string; customDescription?: string };
+
+export type AppNotification = { _id: string; title: string; message: string; type: string; orderId?: string | null; isRead: boolean; createdAt: string };

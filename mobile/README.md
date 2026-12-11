@@ -50,6 +50,9 @@ Use a realistic mobile number; Razorpay rejects obvious fakes such as 9876543210
 | `src/app/order/[id].tsx` | Order tracking, pickup/delivery code, bill, pay now, cancel. |
 | `src/app/pay/[id].tsx`, `src/lib/razorpay-page.ts` | Razorpay Standard Checkout in redirect mode inside a web view. Razorpay returns to the API's `/orders/payment-return` page, which hands the result to the app; the API then verifies the signature. |
 | `src/app/addresses.tsx`, `src/app/register.tsx` | Saved addresses and account creation. |
+| `src/app/profile.tsx` | Edit name and email; delete account (calls `DELETE /api/auth/account`). |
+| `src/app/notifications.tsx` | Notifications inbox with read state. |
+| `src/lib/invoice.ts` | Tax invoice built from the values saved on the order; opened in the system print/share sheet. |
 | `src/components/` | Shared UI: text, buttons, chips, stepper, fields, address form, logo, managed images, tab bar. |
 | `src/constants/theme.ts` | Colours, fonts, spacing mirrored from the website. |
 | `src/context/auth.tsx` | Sign-in state. |
@@ -70,6 +73,5 @@ npx expo-doctor
 
 ## Not built yet
 
-Mobile OTP sign-in (needs the Firebase iOS/Android config files), push
-notifications, custom garments with a description, invoices, profile editing, notifications inbox,
-and the rider screens.
+Mobile OTP sign-in (needs the Firebase iOS/Android config files and a native build), push notifications
+(need a native build and push credentials), and the rider screens.

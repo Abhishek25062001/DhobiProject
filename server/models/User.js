@@ -126,6 +126,11 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  // Set when the customer erased their account; the record remains only so past orders keep an owner.
+  deletedAt: {
+    type: Date,
+    default: undefined
+  },
 
   password: {
     type: String,
