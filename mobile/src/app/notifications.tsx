@@ -9,6 +9,7 @@ import { Card } from '@/components/field';
 import { PressableScale, Rise } from '@/components/motion';
 import { ErrorState, Screen, SkeletonCards } from '@/components/screen';
 import { Colors, Radius, Shadow, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/auth';
 import { useNotifications } from '@/hooks/queries';
 import { api } from '@/lib/api';
 import type { AppNotification } from '@/lib/types';
@@ -32,12 +33,18 @@ function ago(value: string) {
 
 export default function NotificationsScreen() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   const notifications = useNotifications();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['notifications'] });
 
   // Same destinations as the website: a link inside the site (such as a bag reminder) opens that place in the app.
   const open = (item: AppNotification) => {
     if (!item.isRead) void api(`/notifications/${item._id}/read`, { method: 'PATCH' }).then(refresh).catch(() => {});
+    // A rider's notification about an order opens that task; the customer screens are not theirs.
+    if (user?.role === 'rider') {
+      if (item.orderId) router.push(`/rider-task/${item.orderId}`);
+      return;
+    }
     const path = typeof item.link === 'string' && item.link.startsWith('/') ? item.link.split(/[?#]/)[0] : '';
     if (path === '/book') {
       router.dismissAll();

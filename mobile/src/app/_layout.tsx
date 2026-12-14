@@ -65,6 +65,8 @@ export default function RootLayout() {
                 contentStyle: { backgroundColor: Colors.background },
               }}>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="rider" options={{ headerShown: false }} />
+              <Stack.Screen name="rider-task/[id]" options={{ title: 'Task' }} />
               <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
               <Stack.Screen name="order/[id]" options={{ title: 'Order' }} />
               <Stack.Screen name="pay/[id]" options={{ title: 'Secure payment', gestureEnabled: false }} />

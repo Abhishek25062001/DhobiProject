@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useAuth } from '@/context/auth';
 import { api } from '@/lib/api';
 import { bindContentText } from '@/lib/shared';
-import type { AppNotification, Category, ContentPage, Coupon, Garment, Order, ProfileStats, PublicConfig, ServiceArea, SlotAvailability, TimeSlot, User } from '@/lib/types';
+import type { AppNotification, Category, ContentPage, Coupon, Garment, Order, ProfileStats, PublicConfig, RiderTasks, ServiceArea, SlotAvailability, TimeSlot, User } from '@/lib/types';
 
 type PublicData = { config: PublicConfig; slots: TimeSlot[]; coupons?: Coupon[] };
 
@@ -61,8 +61,8 @@ type OrderPage = { orders: Order[]; hasMore: boolean; nextCursor: string | null 
 // The customer's bookings, the same way the website's shared feed works: paged history plus a live
 // list of active bookings, merged so a booking in progress is always visible and always current.
 export const useMyOrders = () => {
-  const { status } = useAuth();
-  const enabled = status === 'signedIn';
+  const { status, user } = useAuth();
+  const enabled = status === 'signedIn' && user?.role !== 'rider';
   const history = useInfiniteQuery({
     queryKey: ['my-orders', 'history'],
     enabled,
@@ -151,3 +151,18 @@ export function usePageCopy(pageKey: string) {
     return { t, text, section, ready: !!page.data && !!config.data, isPending: page.isPending || config.isPending, error: page.error ?? config.error, refetch: () => Promise.all([page.refetch(), config.refetch()]) };
   }, [page, config, home.data]);
 }
+
+// A rider's assigned pickups and deliveries, with the cash they are carrying. Kept fresh while the app is open.
+export const useRiderTasks = () => {
+  const { status, user } = useAuth();
+  return useQuery({
+    queryKey: ['rider-tasks'],
+    enabled: status === 'signedIn' && user?.role === 'rider',
+    staleTime: 0,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const result = await api<RiderTasks>('/orders/rider-tasks');
+      return { tasks: result.tasks ?? [], cashInHand: result.cashInHand ?? 0, pendingHandoversCount: result.pendingHandoversCount ?? 0 };
+    },
+  });
+};

@@ -40,7 +40,9 @@ const cleanLines = (lines: unknown): BasketLine[] => (Array.isArray(lines) ? lin
 // One line per garment, like the website's bag. Kept on the device, and mirrored to the
 // customer's saved bag on the server (PUT /bag) so it follows them between phone and website.
 export function BasketProvider({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
+  const { status: session, user } = useAuth();
+  // The saved bag belongs to customers; a rider's session never reads or writes one.
+  const status = user?.role === 'rider' ? 'signedOut' : session;
   const [lines, setLines] = useState<BasketLine[]>([]);
   const [ready, setReady] = useState(false);
   const pulledFor = useRef<string | null>(null);

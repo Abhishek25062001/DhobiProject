@@ -31,7 +31,7 @@ export type PublicConfig = {
   ironingTiers: Option[];
   detergentOptions: Option[];
   packagingOptions: Option[];
-  companyPaymentConfig?: { allowCashOnDelivery?: boolean; allowCompanyQrOnDelivery?: boolean };
+  companyPaymentConfig?: { allowCashOnDelivery?: boolean; allowCompanyQrOnDelivery?: boolean; merchantUpiId?: string; merchantName?: string; officialQrImageUrl?: string };
   homeCareOptions?: { id?: string; label?: string; shortLabel?: string; icon?: string; description?: string; service?: string; ironing?: string; sortOrder?: number; isActive?: boolean }[];
   [key: string]: unknown;
 };
@@ -86,6 +86,7 @@ export type User = {
   isPhoneVerified?: boolean;
   alternatePhones?: { _id: string; number: string; label?: string }[];
   createdAt?: string;
+  riderDetails?: { vehicleType?: string; vehicleNumber?: string; assignedZone?: string; joiningDate?: string } | null;
 };
 
 export type ProfileStats = { totalOrders: number; activeOrders: number; totalSpent: number };
@@ -118,7 +119,7 @@ export type Order = {
   deliverySchedule?: { date: string; timeSlot: string };
   pickupAddress?: Partial<AddressFields>;
   preferences?: { detergentTypeLabel?: string; packagingTypeLabel?: string; specialInstructions?: string };
-  payment?: { method?: string; status?: string; onlineSubMethod?: string; razorpayOrderId?: string | null; razorpayPaymentId?: string | null; paidAt?: string | null; refundRequired?: boolean };
+  payment?: { method?: string; status?: string; onlineSubMethod?: string; codAmount?: number; codCollectionMethod?: string; reconciliationStatus?: string; razorpayOrderId?: string | null; razorpayPaymentId?: string | null; paidAt?: string | null; refundRequired?: boolean };
   billingSnapshot?: { businessName?: string; gstin?: string; sacCode?: string; supportPhone?: string; supportEmail?: string; businessAddress?: string; gstPercentage?: number };
   customerSnapshot?: { name?: string; email?: string; phone?: string };
   verificationCodes?: { pickupOtp?: string | null; deliveryOtp?: string | null };
@@ -129,6 +130,7 @@ export type Order = {
     pickedUpAt?: string | null;
     deliveredAt?: string | null;
     bagTagId?: string;
+    verifiedGarmentCount?: number;
     inspectionNotes?: string;
     inspectionPhotos?: (string | { url?: string; imageUrl?: string })[];
   };
@@ -137,6 +139,13 @@ export type Order = {
 };
 
 export type Rider = { _id?: string; name?: string; phone?: string };
+
+// An order as a rider sees it. The doorstep codes are never included: the customer reads them out.
+export type RiderTask = Order & {
+  customer?: { _id?: string; name?: string; phone?: string; email?: string } | null;
+  currentRiderLeg?: 'PICKUP' | 'DELIVERY' | 'COMPLETED';
+};
+export type RiderTasks = { tasks: RiderTask[]; cashInHand: number; pendingHandoversCount: number };
 
 // `key` is the garment id for catalog items (one line per garment) and a unique id for each custom item.
 export type BasketLine = { key: string; garmentId: string; quantity: number; serviceType: string; ironingType: string; customDescription?: string; unitPrice?: number };

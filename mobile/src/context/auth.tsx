@@ -30,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.removeQueries({ queryKey: ['order'] });
     queryClient.removeQueries({ queryKey: ['notifications'] });
     queryClient.removeQueries({ queryKey: ['profile'] });
+    queryClient.removeQueries({ queryKey: ['rider-tasks'] });
   }, [queryClient]);
 
   useEffect(() => {
@@ -72,8 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUser]);
 
   const startSession = useCallback(async (result: { token: string; user: User }) => {
-    // Like the website, staff accounts belong in their own portals, not the customer app.
-    if (result.user.role !== 'customer') throw new Error('This app is for customers. Riders and admins sign in on the IndoDhobi website.');
+    // Customers and riders each get their own side of the app. Admin work stays on the website.
+    if (result.user.role === 'admin') throw new Error('Admins sign in on the IndoDhobi website.');
     await saveSession(result.token, result.user);
     setUser(result.user);
     setStatus('signedIn');

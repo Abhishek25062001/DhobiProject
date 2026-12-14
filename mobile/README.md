@@ -87,6 +87,24 @@ npm run lint
 npx expo-doctor
 ```
 
+## Riders
+
+A rider signs in on the same sign-in screen (email and password) and is taken to the rider side of
+the app instead of the customer tabs. Admins are told to use the website.
+
+- **Tasks** (`src/app/rider/index.tsx`): the pickups and deliveries assigned to this rider, grouped as
+  on the website's rider dashboard, with search, counts and the cash the rider is carrying.
+- **Task** (`src/app/rider-task/[id].tsx`): customer, address, call and directions, then the one action
+  the server will accept right now: accept the task, verify the pickup (customer's code, bag tag,
+  garment count, notes, photos) or verify the delivery (customer's code, and cash or company UPI QR
+  for pay-on-delivery orders).
+- The rules for which action is offered are in `src/lib/rider.ts` and follow the API's checks, so a
+  button is never shown that the server would refuse. The rider never sees the doorstep codes.
+
+To try it, sign in with the sample rider account that the test backend creates (its details are in
+the seeder log). A rider only sees orders the hub has assigned to them, so assign one from the
+website's admin screen first. Inspection photos need image storage, which the test backend does not have.
+
 ## Motion and touch feedback
 
 Shared pieces live in `src/components/motion.tsx` (press springs, rise-in entrances, shimmer loaders,

@@ -37,7 +37,7 @@
         "expo-image-picker",
         {
           "photosPermission": "IndoDhobi uses the photo you choose as your profile picture.",
-          "cameraPermission": false,
+          "cameraPermission": "IndoDhobi riders use the camera to photograph garments at pickup.",
           "microphonePermission": false
         }
       ]
