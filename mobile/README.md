@@ -94,11 +94,27 @@ rolling numbers, the pulse and the confirmation tick) and `src/lib/haptics.ts`. 
 instead of defining their own animation, so the app moves the same way everywhere. Reanimated follows
 the phone's Reduce Motion setting.
 
+## Store builds (not done yet)
+
+`eas.json` holds three build profiles for Expo's build service: `development` (a debug build that
+replaces Expo Go and is needed for phone OTP sign-in and push notifications), `preview` (an installable
+test build; an APK on Android) and `production` (the store build, with automatic build numbers).
+
+Before the first build:
+
+1. Create the Apple Developer and Google Play Console accounts, and confirm the app ID
+   `com.indodhobi.app` in `app.json` (it cannot be changed after the first store upload).
+2. `npm install -g eas-cli`, then `eas login` and `eas init` in this folder to link the project.
+3. For the `development` profile, first run `npx expo install expo-dev-client`.
+4. Set `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_MEDIA_URL` for each profile if the build should not use
+   the live defaults in `src/lib/config.ts`.
+
+Then `eas build --profile preview --platform android` (or `ios`) produces a build to install on a phone.
+
 ## Where the app differs from the website
 
 - Wording on Book and Checkout is written in the app. Home, the rate card, service areas, privacy,
   terms, order stage names and assurance strips come from the admin-managed content.
-- The Home quick basket and the Home care picker are not in the app; the Book tab does that job.
 - A garment's service and finish are chosen in a sheet instead of inline chips.
 - The app has account deletion; the website does not.
 

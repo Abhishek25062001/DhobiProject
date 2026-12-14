@@ -32,7 +32,7 @@ export type PublicConfig = {
   detergentOptions: Option[];
   packagingOptions: Option[];
   companyPaymentConfig?: { allowCashOnDelivery?: boolean; allowCompanyQrOnDelivery?: boolean };
-  homeCareOptions?: { label?: string; icon?: string; description?: string; service?: string; ironing?: string }[];
+  homeCareOptions?: { id?: string; label?: string; shortLabel?: string; icon?: string; description?: string; service?: string; ironing?: string; sortOrder?: number; isActive?: boolean }[];
   [key: string]: unknown;
 };
 

@@ -9,6 +9,7 @@ import { BrandLogo } from '@/components/brand-logo';
 import { Button } from '@/components/button';
 import { ContentIcon } from '@/components/content-icon';
 import { CompareSlider, SectionHeading, TextBlocks } from '@/components/content-sections';
+import { HomeBasket } from '@/components/home-basket';
 import { ManagedImage } from '@/components/managed-image';
 import { PressableScale, Rise, Skeleton } from '@/components/motion';
 import { ErrorState, Screen } from '@/components/screen';
@@ -101,6 +102,7 @@ export default function HomeScreen() {
               </Pressable>
             )}
           </Rise>
+          <HomeBasket copy={copy.t} />
           <View style={styles.benefits}>
             {visibleContentItems(content.benefits).map((benefit: any, row: number) => (
               <Rise key={benefit.id ?? row} index={row + 3} style={styles.benefit}>
