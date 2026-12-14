@@ -85,7 +85,12 @@ Use a realistic mobile number; Razorpay rejects obvious fakes such as 9876543210
 npm run typecheck
 npm run lint
 npx expo-doctor
+npm test
 ```
+
+`npm test` runs the tests in `tests/` with Node's own test runner (Node 22.18 or newer). They cover the
+app's rules that have no screen attached: which action a rider is offered, when a doorstep code is shown,
+booking dates and turnaround, and the invoice. The project's `npm test` at the repository root runs them too.
 
 ## Riders
 
