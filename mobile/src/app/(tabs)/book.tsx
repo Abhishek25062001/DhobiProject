@@ -91,7 +91,7 @@ export default function BookScreen() {
 
   return (
     <>
-      <Screen refreshing={queries.some(query => query.isRefetching)} onRefresh={refetchAll} footer={<BasketBar />} sticky={pending || failed ? undefined : [1]}>
+      <Screen refreshing={queries.some(query => query.isRefetching)} onRefresh={refetchAll} footer={<BasketBar inTabs />} sticky={pending || failed ? undefined : [1]}>
         <View style={{ gap: Spacing.xs }}>
           <AppText variant="eyebrow">Book laundry</AppText>
           <AppText variant="title">Build your basket</AppText>

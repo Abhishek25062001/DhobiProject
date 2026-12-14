@@ -25,7 +25,7 @@ export function Screen({ children, refreshing = false, onRefresh, stack = false,
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: stack ? 0 : Spacing.lg,
-          paddingBottom: stack ? Spacing.xxl + (footer ? 0 : insets.bottom) : insets.bottom + 96 + (footer ? 112 : 0),
+          paddingBottom: stack ? Spacing.xxl + (footer ? 0 : insets.bottom) : Spacing.xxl + (footer ? 112 : 0),
           paddingHorizontal: Spacing.lg,
           gap: Spacing.xl,
         }}

@@ -42,7 +42,8 @@ export function FreeDeliveryMeter({ subtotal, onDark = false }: { subtotal: numb
 }
 
 // The floating "View basket" bar. It slides up when the first piece is added and nudges on every change.
-export function BasketBar() {
+// `inTabs`: the screen ends at the tab bar, so the bar only needs a small gap; elsewhere it clears the home indicator.
+export function BasketBar({ inTabs = false }: { inTabs?: boolean }) {
   const insets = useSafeAreaInsets();
   const priced = usePricedBasket();
   const scale = useSharedValue(1);
@@ -52,7 +53,7 @@ export function BasketBar() {
   const bump = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   if (priced.pieces <= 0) return null;
   return (
-    <Animated.View entering={SlideInDown.springify().mass(Motion.settle.mass).stiffness(Motion.settle.stiffness).damping(Motion.settle.damping)} exiting={SlideOutDown.duration(220)} style={[styles.wrap, { bottom: insets.bottom + 26 }]}>
+    <Animated.View entering={SlideInDown.springify().mass(Motion.settle.mass).stiffness(Motion.settle.stiffness).damping(Motion.settle.damping)} exiting={SlideOutDown.duration(220)} style={[styles.wrap, { bottom: inTabs ? 12 : insets.bottom + 12 }]}>
       <Animated.View style={bump}>
         <PressableScale accessibilityRole="button" accessibilityLabel={`View basket, ${priced.pieces} pieces, ${rupees(priced.subtotal)}`} onPress={() => router.push('/checkout')} style={styles.bar}>
           <FreeDeliveryMeter subtotal={priced.subtotal} onDark />
