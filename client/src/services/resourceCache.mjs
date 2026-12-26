@@ -1,4 +1,6 @@
-export const REFRESH_INTERVAL_MS = 30000;
+// Visible tabs re-check page content this often. Returning to the tab, coming back online and
+// admin edits (notifyContentChanged) still refresh at once.
+export const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const initial = () => ({ data: null, loading: true, refreshing: false, error: null, fetchedAt: 0 });
 
 export function createResourceCache({ now = Date.now } = {}) {

@@ -1,6 +1,8 @@
 import { MongoRateLimitStore } from '../services/mongoRateLimitStore.js';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import { isIP } from 'node:net';
+import jwt from 'jsonwebtoken';
+import { readSessionCookie } from './sessionMiddleware.js';
 
 // NoSQL Injection Sanitization Middleware
 // Strips keys starting with '$' or containing '.' from body, query, and params
@@ -51,6 +53,26 @@ function renderVisitorKey(req) {
 const isRenderWebService = process.env.RENDER === 'true' && process.env.RENDER_SERVICE_TYPE === 'web';
 const visitorKeyGenerator = isRenderWebService ? renderVisitorKey : undefined;
 
+// Signed-in requests are counted per account rather than per internet address, so people who share
+// a connection (a household, an office, a phone and a laptop on one Wi-Fi) do not use up each
+// other's allowance. Only a token this server signed counts; anything else falls back to the address.
+function signedInAccount(req) {
+  const header = req.headers.authorization;
+  const token = header?.startsWith('Bearer ') ? header.slice(7) : readSessionCookie(req);
+  if (!token || !process.env.JWT_SECRET) return null;
+  try {
+    const { id } = jwt.verify(token, process.env.JWT_SECRET);
+    return typeof id === 'string' && id ? id : null;
+  } catch {
+    return null;
+  }
+}
+export function accountOrVisitorKey(req) {
+  const account = signedInAccount(req);
+  if (account) return `account:${account}`;
+  return visitorKeyGenerator ? visitorKeyGenerator(req) : ipKeyGenerator(req.ip ?? 'unknown');
+}
+
 // Upper bound on authentication attempts per connecting address for proxied requests.
 export const proxyConnectionLimiter = rateLimit({
   store: new MongoRateLimitStore('proxyConnectionLimiter'),
@@ -84,14 +106,14 @@ export const authLimiter = rateLimit({
 // General API rate limiter: 1000 requests per 15 minutes
 export const apiLimiter = rateLimit({
   store: new MongoRateLimitStore('apiLimiter'),
-  keyGenerator: visitorKeyGenerator,
+  keyGenerator: accountOrVisitorKey,
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
     success: false,
-    message: 'Too many requests created from this IP. Please slow down and try again later.'
+    message: 'Too many requests. Please slow down and try again in a few minutes.'
   },
   // Analytics beacons have their own budget so tracking can never starve real API calls.
   skip: (req) => process.env.NODE_ENV === 'test' || req.path === '/analytics/collect'

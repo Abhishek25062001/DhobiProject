@@ -75,7 +75,7 @@ export const useMyOrders = () => {
     queryKey: ['my-orders', 'active'],
     enabled,
     staleTime: 0,
-    refetchInterval: 10_000,
+    refetchInterval: 20_000,
     queryFn: async () => (await api<{ activeOrders: Order[] }>('/orders/my-active')).activeOrders,
   });
   const orders = useMemo(() => {
@@ -104,7 +104,7 @@ export const useOrder = (id: string) =>
   useQuery({
     queryKey: ['order', id],
     staleTime: 0,
-    refetchInterval: 10_000,
+    refetchInterval: 20_000,
     queryFn: async () => (await api<{ order: Order }>(`/orders/${id}`)).order,
   });
 

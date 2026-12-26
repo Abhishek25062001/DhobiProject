@@ -31,7 +31,8 @@ test('T13 failures preserve content, expose errors and recover without losing co
   assert.equal(cache.snapshot('bootstrap').error, null);
   assert.equal(cache.snapshot('bootstrap').data, original);
 });
-test('T13 visible tabs refresh every 30 seconds; focus, online and cross-tab signals invalidate', () => {
+test('T13 visible tabs refresh every five minutes; focus, online and cross-tab signals invalidate', () => {
+  assert.equal(REFRESH_INTERVAL_MS, 5 * 60 * 1000);
   const target = new EventTarget(); const document = new EventTarget(); document.visibilityState = 'visible';
   const channel = new EventTarget(); let periodic; const events = [];
   const cleanup = installRefreshEvents({ invalidate: options => events.push(['invalidate', options]), refreshActive: () => events.push(['refresh']) }, { target, document, channel, interval: (callback, ms) => { assert.equal(ms, REFRESH_INTERVAL_MS); periodic = callback; return 1; }, clear: () => events.push(['clear']) });

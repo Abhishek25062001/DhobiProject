@@ -57,12 +57,12 @@ test('selection survives API reordering and falls back only when the selected bo
   assert.equal(selectTrackedOrder([], 'a'), null);
 });
 
-test('visible polling updates within five seconds and merges repeated refresh triggers into one request', async t => {
+test('visible polling checks every 20 seconds and merges repeated refresh triggers into one request', async t => {
   const response = deferred(); let calls = 0;
   const f = fixture(t, () => { calls++; return response.promise; });
   const a = f.feed.refresh(), b = f.tick();
   await Promise.resolve();
-  assert.equal(calls, 1); assert.equal(a, b); assert.equal(ORDER_POLL_INTERVAL_MS, 5000);
+  assert.equal(calls, 1); assert.equal(a, b); assert.equal(ORDER_POLL_INTERVAL_MS, 20000);
   response.resolve(payload(order()));
   await a;
   assert.equal(f.state.orders[0].orderStatus, 'BOOKED');

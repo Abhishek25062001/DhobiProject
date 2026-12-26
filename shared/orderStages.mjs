@@ -18,3 +18,34 @@ export const orderStage = status => TRACKING_STAGES.find(stage => stage.aliases.
 export const orderStatusLabel = status => orderStage(status)?.label || (status === 'CANCELLED' ? 'Cancelled' : 'Status unavailable');
 export const preferredOrderStatus = status => orderStage(status)?.status || status;
 export const isActiveOrder = order => !['DELIVERED', 'CANCELLED'].includes(order.orderStatus);
+
+// Stages an admin may not set from the status control: each has its own action
+// (the rider's doorstep code for pickup and delivery, the cancel action for cancelling).
+export const ADMIN_LOCKED_STATUSES = Object.freeze(['PICKED_UP', 'DELIVERED', 'CANCELLED']);
+
+// Why an order's processing stage cannot be changed right now, or null when it can.
+export function adminStatusBlock(order) {
+  const status = String(order?.orderStatus || '').toUpperCase();
+  if (status === 'CANCELLED' || status === 'DELIVERED') return 'This order is closed.';
+  if (order?.payment?.method === 'ONLINE' && order?.payment?.status !== 'PAID') return 'Waiting for the online payment to be confirmed.';
+  return null;
+}
+
+// One rule for the admin status control and the API: stay on the current stage (an alias
+// switch is allowed) or move exactly one stage forward, never into a locked status.
+export function adminStatusAllowed(order, nextStatus) {
+  if (adminStatusBlock(order)) return false;
+  const next = String(nextStatus || '').toUpperCase();
+  if (ADMIN_LOCKED_STATUSES.includes(next)) return false;
+  const from = TRACKING_STAGES.indexOf(orderStage(order?.orderStatus));
+  const to = TRACKING_STAGES.indexOf(orderStage(next));
+  return to >= 0 && from >= 0 && to >= from && to <= from + 1;
+}
+
+// The statuses to offer for an order: its current one, then the next stage if the admin may set it.
+export function adminStatusChoices(order) {
+  const current = preferredOrderStatus(order?.orderStatus);
+  const stage = orderStage(order?.orderStatus);
+  const next = stage ? TRACKING_STAGES[TRACKING_STAGES.indexOf(stage) + 1] : null;
+  return next && adminStatusAllowed(order, next.status) ? [current, next.status] : [current];
+}

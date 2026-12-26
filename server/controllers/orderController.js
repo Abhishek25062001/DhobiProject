@@ -6,7 +6,7 @@ import { getRazorpayInstance } from '../utils/razorpay.js';
 import { analyticsContext, recordServerEvent } from '../services/analytics.js';
 import { bagConvertedToOrder } from '../services/bagRecovery.js';
 import { ANALYTICS_EVENTS } from '../../shared/analyticsEvents.mjs';
-import { TRACKING_STAGES, orderStage, orderStatusLabel } from '../../shared/orderStages.mjs';
+import { adminStatusAllowed, adminStatusBlock, orderStage, orderStatusLabel } from '../../shared/orderStages.mjs';
 import mongoose from 'mongoose';
 import { bookingAddressConsent, lockedAddressUser, saveAddressInBook } from '../services/addressBook.js';
 import ServiceArea from '../models/ServiceArea.js';
@@ -541,10 +541,10 @@ export const updateOrderStatus = async (req, res) => {
 
     if (paymentStatus || ['CANCELLED', 'PICKED_UP', 'DELIVERED'].includes(orderStatus)) return res.status(400).json({ success: false, message: 'Use the dedicated cancellation, payment or doorstep verification action.' });
     if (req.user.role !== 'admin') return res.status(403).json({ success: false, message: 'Only administrators may update processing stages.' });
-    if (['CANCELLED', 'DELIVERED'].includes(order.orderStatus) || (order.payment.method === 'ONLINE' && order.payment.status !== 'PAID')) return res.status(409).json({ success: false, message: 'This order cannot advance until payment and order status are resolved.' });
-    const previousStage = TRACKING_STAGES.indexOf(orderStage(order.orderStatus));
-    const nextStage = TRACKING_STAGES.indexOf(orderStage(orderStatus));
-    if (nextStage < 0 || nextStage < previousStage || nextStage > previousStage + 1) return res.status(409).json({ success: false, message: 'Choose the next processing stage. Refresh the order before updating.' });
+    const blocked = adminStatusBlock(order);
+    if (blocked) return res.status(409).json({ success: false, message: `${blocked} Its stage cannot be changed.` });
+    // Same rule the admin screen uses to build its choices (shared/orderStages.mjs).
+    if (!adminStatusAllowed(order, orderStatus)) return res.status(409).json({ success: false, message: `This order is at "${orderStatusLabel(order.orderStatus)}". Move it one stage forward at a time; refresh the order list if it changed elsewhere.` });
     order.orderStatus = orderStatus;
 
     if (!order.statusHistory) {

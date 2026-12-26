@@ -15,33 +15,60 @@ import {
 } from 'lucide-react';
 import { notificationService } from '../services/api';
 
+// The navbar renders a bell for wide and for narrow screens, so several bells can be mounted at
+// once. They share one list and one 30-second check instead of each polling the API on its own.
+const POLL_MS = 30000;
+const shared = { notifications: [], unreadCount: 0, listeners: new Set(), timer: null, pending: null };
+const publish = () => shared.listeners.forEach(listener => listener());
+const loadShared = () => {
+  if (shared.pending) return shared.pending;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return Promise.resolve();
+  shared.pending = notificationService.getMyNotifications()
+    .then(res => {
+      if (res.success) {
+        shared.notifications = res.data || [];
+        shared.unreadCount = res.unreadCount || 0;
+        publish();
+      }
+    })
+    .catch(() => { /* Quiet fail if not logged in or offline */ })
+    .finally(() => { shared.pending = null; });
+  return shared.pending;
+};
+const updateShared = change => {
+  Object.assign(shared, change(shared));
+  publish();
+};
+function subscribeShared(listener) {
+  shared.listeners.add(listener);
+  if (shared.listeners.size === 1) {
+    loadShared();
+    shared.timer = setInterval(loadShared, POLL_MS);
+  }
+  return () => {
+    shared.listeners.delete(listener);
+    if (shared.listeners.size === 0) {
+      clearInterval(shared.timer);
+      shared.timer = null;
+      // Signing out unmounts every bell; the next account starts with an empty list.
+      shared.notifications = [];
+      shared.unreadCount = 0;
+    }
+  };
+}
+
 const NotificationBell = () => {
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [{ notifications, unreadCount }, setSnapshot] = useState(() => ({ notifications: shared.notifications, unreadCount: shared.unreadCount }));
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
-  const fetchNotifications = async () => {
-    try {
-      const res = await notificationService.getMyNotifications();
-      if (res.success) {
-        setNotifications(res.data || []);
-        setUnreadCount(res.unreadCount || 0);
-      }
-    } catch (err) {
-      // Quiet fail if not logged in or offline
-    }
-  };
+  const fetchNotifications = loadShared;
+  const setNotifications = change => updateShared(state => ({ notifications: typeof change === 'function' ? change(state.notifications) : change }));
+  const setUnreadCount = change => updateShared(state => ({ unreadCount: typeof change === 'function' ? change(state.unreadCount) : change }));
 
-  useEffect(() => {
-    fetchNotifications();
-
-    // Poll every 30 seconds for live updates
-    const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
-  }, []);
+  useEffect(() => subscribeShared(() => setSnapshot({ notifications: shared.notifications, unreadCount: shared.unreadCount })), []);
 
   // Close dropdown on click outside
   useEffect(() => {

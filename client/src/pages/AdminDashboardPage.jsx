@@ -1,4 +1,4 @@
-import { ORDER_STATUS_OPTIONS, orderStatusLabel, preferredOrderStatus } from '../../../shared/orderStages.mjs';
+import { ORDER_STATUS_OPTIONS, adminStatusBlock, adminStatusChoices, orderStatusLabel, preferredOrderStatus } from '../../../shared/orderStages.mjs';
 import { useOrderBooking } from '../context/OrderBookingContext';
 import { MapPin } from 'lucide-react';
 import AdminServiceAreasTab from './admin/AdminServiceAreasTab';
@@ -342,13 +342,14 @@ const AdminDashboardPage = () => {
       const res = await orderService.updateOrderStatus(orderId, { orderStatus: newStatus });
       if (res.success) {
         setOrders((prev) =>
-          prev.map((o) => (o._id === orderId ? { ...o, orderStatus: newStatus } : o))
+          prev.map((o) => (o._id === orderId ? { ...o, orderStatus: res.order?.orderStatus || newStatus } : o))
         );
         toast.success(`Order status updated to ${orderStatusLabel(newStatus)}`);
         fetchAnalytics();
       }
     } catch (err) {
-      toast.error('Failed to update status.');
+      // Show the server's reason (for example, that the order changed elsewhere) instead of a generic failure.
+      toast.error(err.response?.data?.message || 'Failed to update status.');
     } finally {
       setUpdatingId(null);
     }
@@ -357,23 +358,24 @@ const AdminDashboardPage = () => {
   const handleMarkAsPaid = async (orderId) => {
     setUpdatingId(orderId);
     try {
-      const res = await orderService.updateOrderStatus(orderId, {
-        paymentStatus: 'PAID',
-        transactionId: `COD_CASH_COLLECTED_${Date.now()}`
+      // Pay-on-delivery money is confirmed through payment reconciliation; the status route refuses payment changes.
+      const res = await orderService.reconcileCodPayment(orderId, {
+        reconciliationStatus: 'RECONCILED',
+        notes: 'Cash collection confirmed from the orders table.'
       });
       if (res.success) {
         setOrders((prev) =>
           prev.map((o) =>
             o._id === orderId
-              ? { ...o, payment: { ...o.payment, status: 'PAID' } }
+              ? { ...o, payment: { ...o.payment, status: 'PAID', reconciliationStatus: res.order?.payment?.reconciliationStatus || 'RECONCILED' } }
               : o
           )
         );
-        toast.success('Payment status marked as PAID!');
+        toast.success('Payment marked as paid.');
         fetchAnalytics();
       }
     } catch (err) {
-      toast.error('Failed to mark payment as paid.');
+      toast.error(err.response?.data?.message || 'Failed to mark payment as paid.');
     } finally {
       setUpdatingId(null);
     }
@@ -1037,7 +1039,8 @@ const AdminDashboardPage = () => {
                             <select
                               value={preferredOrderStatus(order.orderStatus)}
                               onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                              disabled={isUpdating || order.orderStatus === 'CANCELLED'}
+                              disabled={isUpdating || adminStatusChoices(order).length < 2}
+                              title={adminStatusBlock(order) || (adminStatusChoices(order).length < 2 ? 'The next step is recorded by the rider at the door, or by the Cancel action.' : 'Move to the next processing stage')}
                               className={`px-2.5 py-1.5 rounded-xl font-bold text-xs border focus:outline-hidden ${
                                 order.orderStatus === 'DELIVERED'
                                   ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -1048,7 +1051,8 @@ const AdminDashboardPage = () => {
                                   : 'bg-amber-50 text-amber-800 border-amber-200'
                               }`}
                             >
-                              {STATUS_OPTIONS.map((st) => (
+                              {/* Only the current stage and the next one the admin may set: the API accepts nothing else. */}
+                              {adminStatusChoices(order).map((st) => (
                                 <option key={st} value={st}>
                                   {orderStatusLabel(st)}
                                 </option>

@@ -1,4 +1,6 @@
-export const ORDER_POLL_INTERVAL_MS = 5000;
+// Each visible tab checks for order changes this often. Focus, coming back online and the customer's
+// own actions (notifyOrdersChanged) refresh at once, so status changes still appear promptly.
+export const ORDER_POLL_INTERVAL_MS = 20000;
 export const ORDER_CHANGED_EVENT = 'indodhobi:orders-changed';
 const revisionKey = 'indodhobi:orders-revision';
 export const emptyOrderFeed = () => ({ orders: [], refreshing: false, error: null, lastUpdated: null });
