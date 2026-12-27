@@ -5,6 +5,11 @@ export const ORDER_CHANGED_EVENT = 'indodhobi:orders-changed';
 const revisionKey = 'indodhobi:orders-revision';
 export const emptyOrderFeed = () => ({ orders: [], refreshing: false, error: null, lastUpdated: null });
 
+// One list from the cached history and the fresh in-progress bookings, newest first.
+// A Map keeps the last value written for a key, so the fresh copies go in last and win.
+export const mergeOrderSnapshots = (activeOrders, historyOrders) => [...new Map([...historyOrders, ...activeOrders].map(order => [order._id, order])).values()]
+  .sort((a, b) => b._id.localeCompare(a._id));
+
 export function notifyOrdersChanged(target = window) {
   target.dispatchEvent(new Event(ORDER_CHANGED_EVENT));
   try { target.localStorage.setItem(revisionKey, `${Date.now()}-${Math.random()}`); } catch { /* Polling remains available when storage is disabled. */ }

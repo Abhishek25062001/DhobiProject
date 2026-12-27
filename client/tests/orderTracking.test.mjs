@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRACKING_STAGES, getTrackingState, selectTrackedOrder } from '../src/utils/orderTracking.mjs';
-import { ORDER_POLL_INTERVAL_MS, ORDER_CHANGED_EVENT, startActiveOrderFeed, startOrderFeed, notifyOrdersChanged } from '../src/services/activeOrderFeed.mjs';
+import { ORDER_POLL_INTERVAL_MS, ORDER_CHANGED_EVENT, mergeOrderSnapshots, startActiveOrderFeed, startOrderFeed, notifyOrdersChanged } from '../src/services/activeOrderFeed.mjs';
 
 const order = (id = 'one', orderStatus = 'BOOKED') => ({ _id: id, orderStatus });
 const payload = (...orders) => ({ success: true, activeOrders: orders });
@@ -159,4 +159,11 @@ test('an order mutation during a pending read queues a fresh read rather than lo
   await f.feed.refresh();
   assert.equal(calls, 2);
   assert.equal(f.state.orders[0].orderStatus, 'OUT_FOR_PICKUP');
+});
+
+test('the fresh copy of an in-progress booking replaces its older history copy', () => {
+  const history = [order('b', 'BOOKED'), order('a', 'DELIVERED')];
+  const active = [order('b', 'OUT_FOR_DELIVERY'), order('c', 'CONFIRMED')];
+  const merged = mergeOrderSnapshots(active, history);
+  assert.deepEqual(merged.map(o => [o._id, o.orderStatus]), [['c', 'CONFIRMED'], ['b', 'OUT_FOR_DELIVERY'], ['a', 'DELIVERED']]);
 });

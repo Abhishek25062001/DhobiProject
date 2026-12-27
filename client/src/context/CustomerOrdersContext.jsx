@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { orderService } from '../services/api';
-import { emptyOrderFeed, ORDER_CHANGED_EVENT, startOrderFeed } from '../services/activeOrderFeed.mjs';
+import { emptyOrderFeed, mergeOrderSnapshots, ORDER_CHANGED_EVENT, startOrderFeed } from '../services/activeOrderFeed.mjs';
 
 // How long the full order history may be reused before it is fetched again.
 const HISTORY_REFRESH_MS = 3 * 60 * 1000;
@@ -42,8 +42,8 @@ export function CustomerOrdersProvider({ children }) {
         nextCursor.current = pages.at(-1).nextCursor;
       }
       lastActiveIds.current = activeIds;
-      // Active bookings come first in the merge, so their fresh copy replaces the history copy.
-      return { success: true, orders: [...new Map([...active.activeOrders, ...history.current].map(order => [order._id, order])).values()].sort((a, b) => b._id.localeCompare(a._id)) };
+      // The fresh copy of each in-progress booking replaces its older history copy.
+      return { success: true, orders: mergeOrderSnapshots(active.activeOrders, history.current) };
     }, onChange: state => setResource({ identity, ...state }) });
     // The customer's own booking, cancellation or payment marks the history as changed.
     const changed = () => { historyStale.current = true; };
